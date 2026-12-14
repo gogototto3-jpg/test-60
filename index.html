@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>推理能力測驗 60 題</title>
+<style>
+body{margin:0;background:#090909;color:#fff;font:17px/1.6 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+main{max-width:600px;margin:0 auto;padding:16px}
+h2{font-size:1.2rem;white-space:pre-line}
+.rule{white-space:pre-line;background:#161616;border-radius:8px;padding:10px 14px}
+button{font:inherit;color:#fff;background:#161616;border:2px solid #444;border-radius:10px;padding:8px 12px;cursor:pointer}
+button:focus-visible{outline:3px solid #6ea8ff}
+.opt{display:block;width:100%;text-align:left;margin:8px 0}
+.sel{border-color:#2f7bff;background:#10284f}
+.ok{border-color:#22c55e;background:#0f3b22}
+.no{border-color:#ef4444;background:#451414}
+.bar{display:flex;justify-content:space-between;gap:8px;margin:16px 0}
+.nav{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.nav button{padding:4px 0;font-size:.85rem}
+.cur{outline:2px solid #fff}
+.ex{border-left:4px solid #2f7bff;padding-left:12px}
+</style></head><body><main id="app"></main>
+<script>
+// # 開頭為題組規則；其他每行：題目|正解|錯誤選項×3|解析
+const RAW=`
+#在「索拉語」中：
+mira tolu＝黑色的貓（單數）
+miras tolu＝黑色的貓群（複數）
+mira kefi＝黑色的狗（單數）
+vona kefi＝白色的狗（單數）
+「白色的貓（單數）」為何？|vona tolu|tolu vona|vonas tolu|mira vona|vona（白色）＋tolu（貓）。
+「白色的狗群（複數）」為何？|vonas kefi|vona kefis|kefis vona|miras kefi|複數 -s 加在形容詞字尾。
+若 pelo 代表「小鳥」，「黑色的鳥群」為何？|miras pelo|pelo miras|mira pelos|pelos mira|miras（黑色，複數）＋pelo（鳥）。
+索拉語的複數標記 -s 加在什麼位置？|形容詞字尾|名詞字尾|句子的最前面|動詞字尾|比較 mira tolu 與 miras tolu 可知。
+#在「塔克語」中：
+ne-paku-ri＝我現在吃蘋果
+ne-paku-zo＝我昨天吃蘋果
+tu-paku-ri＝你現在吃蘋果
+tu-sena-zo＝你昨天喝牛奶
+「我昨天喝牛奶」為何？|ne-sena-zo|ne-sena-ri|tu-sena-ri|zo-sena-ne|ne（我）＋sena（喝牛奶）＋zo（昨天）。
+「你現在吃蘋果」的詞根結構順序為何？|人稱－動作－時間|動作－人稱－時間|時間－人稱－動作|人稱－時間－動作|依序為 tu（人稱）、paku（動作）、ri（時間）。
+若 kalo 代表「看書」，「我現在看書」為何？|ne-kalo-ri|tu-kalo-ri|ne-kalo-zo|ri-kalo-ne|ne（我）＋kalo（看書）＋ri（現在）。
+若 ma- 代表「他」，ma-paku-zo 是什麼意思？|他昨天吃蘋果|他現在吃蘋果|他現在喝牛奶|他昨天喝牛奶|ma（他）＋paku（吃蘋果）＋zo（昨天）。
+#在「菲林語」中：
+bano＝老師／banoti＝老師們
+luma＝學生／lumati＝學生們
+bano goro luma＝老師教導學生
+lumati goro banoti＝學生們教導老師們
+「老師們教導學生」為何？|banoti goro luma|bano goro lumati|luma goro banoti|banoti goroti luma|banoti（老師們）＋goro（教導）＋luma（學生）。
+若 feno 代表「幫助」，「學生幫助老師們」為何？|luma feno banoti|banoti feno luma|lumati feno bano|luma fenoti bano|luma（學生）＋feno（幫助）＋banoti（老師們）。
+判斷「誰是動作發出者」主要依據什麼？|詞語排列順序|字尾變化|聲調高低|詞彙長短|詞序為主詞、動詞、受詞。
+若 kiko 代表「朋友」，「朋友們幫助學生們」為何？|kikoti feno lumati|kiko feno luma|lumati feno kikoti|kikoti goroti lumati|kikoti（朋友們）＋feno（幫助）＋lumati（學生們）。
+#在「歐米語」中，動詞隨主詞性別與數量改變：
+Daro＝男孩／Dara＝女孩
+Daro vel-on＝男孩在跑步
+Dara vel-an＝女孩在跑步
+Daros vel-in＝男孩們在跑步
+（複數主詞的動詞一律以 -in 結尾）
+Simo 是男老師，Sima 是女老師。「女老師在跑步」為何？|Sima vel-an|Sima vel-on|Sima vel-in|Simo vel-an|陰性單數動詞字尾為 -an。
+Daros 是「男孩們」，「女孩們」最可能是哪一個？|Daras|Darao|Daris|Daran|複數在名詞後加 -s。
+「女孩們在跑步」是哪一個？|Daras vel-in|Daras vel-an|Daras vel-on|Dara vel-in|複數主詞的動詞字尾為 -in。
+若 kal- 代表「唱歌」，「男孩在唱歌」為何？|Daro kal-on|Daro kal-an|Daro kal-in|Dara kal-on|陽性單數動詞字尾為 -on。
+#在「諾瓦語」中：
+un-kapa＝一本書
+du-kapas＝兩本書
+tri-kapas＝三本書
+un-mesa＝一張桌子
+「三張桌子」為何？|tri-mesas|tri-mesa|un-mesas|du-mesa|數量大於 1 時名詞加 -s。
+若 kwar- 代表「四」，poma 代表「蘋果」，「四顆蘋果」為何？|kwar-pomas|kwar-poma|pomas-kwar|tri-pomas|kwar（四）＋pomas（蘋果複數）。
+du-mesa 犯了什麼錯誤？|複數名詞漏加 -s|數字用錯|詞序顛倒|單數不該加 -s|du 是二，名詞應為複數。
+若 zer- 代表「零」，且 0 視為複數，「零本書」最可能寫作？|zer-kapas|zer-kapa|kapa-zer|un-kapas|非單數皆加 -s。
+#詞彙類比：找出第一組的關係，選出第二組最相符的詞。
+Bird : Wing 就像 Fish : ?|Fin|Water|Scale|Swim|鳥用翅膀移動，魚用鰭。
+Doctor : Hospital 就像 Chef : ?|Kitchen|Food|Knife|Menu|職業與工作場所。
+Hot : Cold 就像 Loud : ?|Quiet|Noise|Music|Ear|反義詞。
+Page : Book 就像 Leaf : ?|Tree|Green|Forest|Root|部分與整體。
+Pen : Write 就像 Scissors : ?|Cut|Paper|Sharp|Metal|工具與功能。
+Puppy : Dog 就像 Kitten : ?|Cat|Milk|Pet|Soft|幼體與成體。
+Eye : See 就像 Ear : ?|Hear|Sound|Head|Listen|器官與感官功能。
+Baker : Bread 就像 Painter : ?|Picture|Brush|Color|Wall|創作者與作品。
+Winter : Snow 就像 Summer : ?|Sunshine|Beach|Ice cream|Vacation|季節與自然現象。
+Clock : Time 就像 Scale : ?|Weight|Heavy|Measure|Kilogram|測量工具與測量對象。
+King : Crown 就像 Graduate : ?|Cap|School|Diploma|Student|身分與頭飾。
+Thirsty : Drink 就像 Hungry : ?|Eat|Food|Cook|Full|需求與行為。
+Library : Read 就像 Gym : ?|Exercise|Sport|Sweat|Ball|場所與主要活動。
+Seed : Plant 就像 Egg : ?|Chicken|Nest|Shell|Breakfast|起點與長成的結果。
+Glove : Hand 就像 Sock : ?|Foot|Shoe|Leg|Warm|衣物與穿戴部位。
+Author : Novel 就像 Composer : ?|Symphony|Piano|Singer|Concert|創作者與作品類型。
+Whisper : Shout 就像 Walk : ?|Run|Step|Move|Slow|同類行為的強弱對比。
+Bee : Hive 就像 Spider : ?|Web|Insect|Eight|Silk|生物與棲身構造。
+Telescope : Stars 就像 Microscope : ?|Bacteria|Science|Glass|Lab|觀測工具與對象。
+Rain : Umbrella 就像 Sun : ?|Sunglasses|Sky|Day|Bright|天氣與防護用品。
+#邏輯判斷：依題目條件推理。
+只要假日天氣晴朗，小宇就會去河濱公園騎腳踏車。今天是假日，小宇沒有去。何者一定正確？|今天天氣不晴朗|腳踏車壞了|今天是雨天|小宇生病在家|否定結果，可推得否定前提。
+甲、乙、丙排隊。甲不在第一個，乙不在第一個也不在最後一個，丙在甲前面。誰排第一？|丙|甲|乙|無法判斷|甲、乙都不在第一，所以是丙。
+參加英語演講比賽的同學都必須先通過校內初選。小美沒有通過初選，何者正確？|小美一定沒有參加演講比賽|小美可以參加演講比賽|小美忘了報名初選|小美改參加朗讀比賽|沒有通過必要條件，就不可能參賽。
+所有的玫瑰花都是植物，有些植物需要很多陽光。何者一定正確？|玫瑰花屬於植物的一種|所有玫瑰花都需要很多陽光|有些玫瑰花需要很多陽光|需要很多陽光的植物都是玫瑰花|其他選項都超出題目所給的條件。
+小傑跑贏小豪，小凱跑輸小豪，小哲跑贏小傑。誰最後一名？|小凱|小傑|小豪|小哲|小哲＞小傑＞小豪＞小凱。
+英文和數學都考 90 分以上就能獲得獎狀。小安沒有獲得獎狀，代表什麼？|至少有一科沒有達到 90 分|兩科都低於 90 分|英文沒考到 90 分|數學比英文差|「兩科都達標」的否定是「至少一科未達標」。
+紅、藍、綠三盒只有一盒有獎品，標籤只有一句真話。紅：「獎品不在這裡。」藍：「獎品在紅盒。」綠：「獎品不在藍盒。」獎品在哪？|藍盒|紅盒|綠盒|無法判斷|獎品在藍盒時，只有紅盒那句為真。
+週一到週五各學一種：鋼琴、畫畫、游泳、圍棋、羽球。圍棋在週三；鋼琴在畫畫前一天；游泳在羽球後一天，羽球不在週一。週一學什麼？|鋼琴|畫畫|羽球|游泳|順序為鋼琴、畫畫、圍棋、羽球、游泳。
+「沒有一個懶惰的人能成為頂尖運動員。」與哪一句意思相同？|所有頂尖運動員都不懶惰|只要不懶惰就能成為頂尖運動員|有些頂尖運動員很懶惰|懶惰的人通常不喜歡運動|兩句邏輯等價。
+A 城市比 B 城市冷，C 城市比 A 城市冷。哪座最熱？|B 城市|A 城市|C 城市|一樣熱|B＞A＞C。
+只有買票的人才能進入博物館。小強在館內參觀，代表什麼？|小強買了票|小強是館內員工|小強喜歡歷史|小強買了兩張票|買票是進館的必要條件。
+某班 30 人，20 人喜歡貓，18 人喜歡狗。至少幾人兩者都喜歡？|8 人|2 人|10 人|18 人|20＋18－30＝8。
+「除非明天停電，否則線上課程照常舉行。」結果課程沒有舉行，發生了什麼？|明天停電了|老師請假了|網路斷線了|學生都沒上線|沒停電就會舉行，所以沒舉行代表停電。
+小明說：「我從來不說謊。」如果這句話是假的，代表什麼？|小明至少說過一次謊|小明每次都說謊|小明現在正在說實話|小明是誠實的人|「從來不」的否定是「至少一次」。
+甲、乙、丙、丁圍坐圓桌。甲坐在乙對面，丙坐在甲右邊。丁坐在誰的右邊？|乙|甲|丙|無法判斷|丁在甲的左邊，也就是乙的右邊。
+如果鑰匙是金色的，就能打開寶箱。這把鑰匙打不開，何者一定為真？|它不是金色的|它是銀色的|寶箱已經被打開了|鑰匙壞掉了|否定結果，可推得否定前提。
+書架三層分別放歷史、科學、文學。科學書不在最上層，歷史書在文學書下面，文學書不在最下層。最上層放什麼？|文學書|歷史書|科學書|無法判斷|科學與歷史都不能在最上層。
+消費滿千元送購物袋，或滿兩千元送保溫瓶（二選一）。小芬拿到保溫瓶，何者一定正確？|消費滿兩千元|也拿到了購物袋|消費剛好兩千元|沒有消費滿千元|滿兩千元才能拿保溫瓶。
+有些 A 是 B，所有 B 都是 C。何者必定成立？|有些 A 是 C|所有 A 都是 C|所有 C 都是 A|沒有 A 是 C|屬於 B 的那些 A 一定也是 C。
+三位不重複密碼。682：一個數字正確且位置正確。614：一個正確但位置錯。206：兩個正確但位置都錯。738：全錯。780：一個正確但位置錯。密碼是？|052|042|502|062|738 排除 7、3、8；由 780 知有 0，再比對其餘線索得 052。
+`;
+let rule='';const Q=[];
+for(const l of RAW.trim().split('\n')){
+  if(l[0]==='#'){rule=l.slice(1);continue}
+  const p=l.split('|');
+  if(p.length<6){rule+='\n'+l;continue}
+  Q.push({rule,t:p[0],a:p[1],o:p.slice(1,5),e:p[5]});
+}
+const mix=a=>{for(let k=a.length-1;k>0;k--){const j=Math.random()*(k+1)|0;[a[k],a[j]]=[a[j],a[k]]}return a};
+const app=document.getElementById('app'),L='ABCD';
+let i,pick,done,armed;
+function reset(){i=0;pick=[];done=false;armed=false;Q.forEach(q=>mix(q.o))}
+const mark=k=>pick[k]===undefined?(done?'no':''):done?(pick[k]===Q[k].a?'ok':'no'):'sel';
+function render(){
+  const q=Q[i],n=pick.filter(x=>x!==undefined).length;
+  const score=(a,b)=>Q.slice(a,b).filter((x,k)=>pick[a+k]===x.a).length;
+  app.innerHTML=`<p>第 ${i+1} / ${Q.length} 題　${done?`總分 ${score(0,60)} / 60（語言規則 ${score(0,20)}、詞彙類比 ${score(20,40)}、邏輯判斷 ${score(40,60)}）`:`已作答 ${n}`}</p>
+  <p class="rule">${q.rule}</p><h2>${q.t}</h2>
+  ${q.o.map((o,k)=>`<button class="opt ${done?(o===q.a?'ok':o===pick[i]?'no':''):(o===pick[i]?'sel':'')}" data-o="${k}" aria-pressed="${o===pick[i]}">(${L[k]}) ${o}</button>`).join('')}
+  ${done?`<p class="ex">正確答案：${q.a}${pick[i]===undefined?'（未作答）':''}<br>${q.e}</p>`:''}
+  <div class="bar"><button id="prev" ${i?'':'disabled'}>上一題</button><button id="sub">${done?'重新作答':armed?'確定交卷':'交卷'}</button><button id="next" ${i<Q.length-1?'':'disabled'}>下一題</button></div>
+  <p>${armed?`還有 ${Q.length-n} 題未作答，再按「確定交卷」即可送出。`:''}</p>
+  <div class="nav">${Q.map((x,k)=>`<button data-n="${k}" class="${mark(k)} ${k===i?'cur':''}">${k+1}</button>`).join('')}</div>`;
+  const go=k=>{i=k;armed=false;render();scrollTo(0,0)};
+  app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{if(!done){pick[i]=q.o[b.dataset.o];armed=false;render()}});
+  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>go(+b.dataset.n));
+  document.getElementById('prev').onclick=()=>go(i-1);
+  document.getElementById('next').onclick=()=>go(i+1);
+  document.getElementById('sub').onclick=()=>{
+    if(done)reset();else if(n<Q.length&&!armed){armed=true;render();return}else{done=true;armed=false}
+    go(0)};
+}
+reset();render();
+</script></body></html>
